@@ -1,0 +1,6 @@
+import { CalendarDays, Menu, X } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { Button } from '../components/ui/button'
+
+export const PublicLayout = ({ children }: { children: ReactNode }) => { const [open, setOpen] = useState(false); return <div className="min-h-screen bg-slate-50"><header className="border-b border-slate-200 bg-white"><div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 lg:px-8"><Link to="/" className="flex items-center gap-2 font-bold text-navy-950"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white"><CalendarDays size={17} /></span>Event Platform</Link><button className="rounded-md p-2 text-slate-600 md:hidden" onClick={() => setOpen(!open)} aria-label="Toggle navigation">{open ? <X /> : <Menu />}</button><nav className={`${open ? 'absolute left-0 right-0 top-16 z-20 block border-b border-slate-200 bg-white p-5' : 'hidden'} md:flex md:items-center md:gap-6`}><Link className="block py-2 text-sm text-slate-600 hover:text-navy-950" to="/events">Explore events</Link><Link className="block py-2 text-sm text-slate-600 hover:text-navy-950" to="/login">Sign in</Link><Button size="sm" onClick={() => setOpen(false)}>Create account</Button></nav></div></header><main>{children}</main></div> }
