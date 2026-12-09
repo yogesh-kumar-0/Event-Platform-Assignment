@@ -6,7 +6,7 @@ export interface EmailLogDocument {
   eventId?: ObjectId
   registrationId?: ObjectId
   userId?: ObjectId
-  type: 'verification_otp' | 'password_reset_otp' | 'registration_confirmation'
+  type: 'verification_otp' | 'password_reset_otp' | 'account_verified' | 'registration_confirmation' | 'registration_update'
   to: string
   subject: string
   status: 'queued' | 'sent' | 'failed'
@@ -24,7 +24,7 @@ const emailLogSchema = new Schema<EmailLogDocument>({
   eventId: { type: Schema.Types.ObjectId, ref: 'Event' },
   registrationId: { type: Schema.Types.ObjectId, ref: 'Registration' },
   userId: { type: Schema.Types.ObjectId, ref: 'User' },
-  type: { type: String, enum: ['verification_otp', 'password_reset_otp', 'registration_confirmation'], required: true },
+  type: { type: String, enum: ['verification_otp', 'password_reset_otp', 'account_verified', 'registration_confirmation', 'registration_update'], required: true },
   to: { type: String, required: true, lowercase: true, trim: true },
   subject: { type: String, required: true, trim: true, maxlength: 200 },
   status: { type: String, enum: ['queued', 'sent', 'failed'], default: 'queued', index: true },

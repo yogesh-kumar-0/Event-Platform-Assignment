@@ -4,7 +4,7 @@ import { OrganizationModel } from '../models/organization.model.js'
 import { UserModel } from '../models/user.model.js'
 import { AuthChallengeModel, type AuthChallengeType } from '../models/auth-challenge.model.js'
 import { SessionModel } from '../models/session.model.js'
-import { sendPasswordResetOtp, sendVerificationOtp } from './email.service.js'
+import { sendAccountVerifiedEmail, sendPasswordResetOtp, sendVerificationOtp } from './email.service.js'
 import { createOtp, hashSecret } from '../utils/crypto.js'
 import { signAuthToken, verifyAuthToken } from '../utils/auth-token.js'
 import { HttpError } from '../utils/http-error.js'
@@ -55,6 +55,7 @@ export const verifyEmail = async (emailInput: string, otp: string): Promise<User
   if (hashSecret(otp) !== challenge.tokenHash) { await AuthChallengeModel.updateOne({ _id: challenge._id }, { $inc: { attempts: 1 } }); throw new HttpError(400, 'Verification code is invalid or expired') }
   await AuthChallengeModel.updateOne({ _id: challenge._id }, { $set: { consumedAt: new Date() } })
   await UserModel.updateOne({ _id: user._id }, { $set: { emailVerified: true } })
+  await sendAccountVerifiedEmail(user.email, user.name)
   return { id: user.id, email: user.email }
 }
 

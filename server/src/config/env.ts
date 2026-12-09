@@ -20,5 +20,7 @@ export const env = {
   smtpPort: Number(process.env.SMTP_PORT ?? 587),
   smtpUser: process.env.SMTP_USER ?? '',
   smtpPassword: process.env.SMTP_PASSWORD ?? '',
+  emailTransport: process.env.EMAIL_TRANSPORT ?? (process.env.SMTP_HOST ? 'smtp' : 'json'),
   emailFrom: process.env.EMAIL_FROM ?? 'Event Platform <no-reply@example.com>',
+  emailReplyTo: process.env.EMAIL_REPLY_TO ?? '',
 } as const
