@@ -10,9 +10,9 @@ All registrations are free. The application does not process payments.
 
 ## Project status
 
-The application is a working local-development project with Vercel deployment
-configuration. It has not been deployed; no live URL, reviewer demo account, or
-demo video is included in this repository yet. See
+The application has a Vercel deployment, but each API route should be verified
+after deploying the latest commit. No reviewer demo account or demo video is
+included in this repository yet. See
 [Known gaps and submission checklist](#known-gaps-and-submission-checklist)
 before submitting the assignment.
 
@@ -316,10 +316,13 @@ requirements at startup; never commit `.env` files or real credentials.
 ### Deploy to Vercel
 
 The repository is configured as one Vercel project: Vite serves the frontend
-from `client/dist`, while `api/[...path].ts` exposes the Express API as a
-serverless function. The API initializes MongoDB and the configured platform
-admin on a function instance before handling its first request. The deployment
-configuration is in [vercel.json](vercel.json).
+from `client/dist`, while `api/index.ts` exposes the Express API as a serverless
+function. The rewrite in `vercel.json` sends every `/api/*` request to that
+function and forwards the original route in `__apiPath`, which the handler
+restores before Express dispatches it. This keeps nested routes such as
+`/api/auth/google` working. The API initializes MongoDB and the configured
+platform admin on a function instance before handling its first request. The
+deployment configuration is in [vercel.json](vercel.json).
 
 1. Import the Git repository into Vercel and set the project root directory to
    the repository root. Vercel uses the build and output settings in

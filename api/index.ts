@@ -24,6 +24,13 @@ export default async function handler(
   request: Request,
   response: Response,
 ): Promise<void> {
+  const requestUrl = new URL(request.url, "http://vercel.local");
+  const apiPath = requestUrl.searchParams.get("__apiPath");
+  if (apiPath) {
+    requestUrl.searchParams.delete("__apiPath");
+    request.url = `/api/${apiPath}${requestUrl.search}`;
+  }
+
   try {
     await initialize();
     app(request, response);
