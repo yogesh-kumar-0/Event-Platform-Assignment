@@ -10,8 +10,9 @@ All registrations are free. The application does not process payments.
 
 ## Project status
 
-The application is a working local-development project. No live deployment,
-reviewer demo account, or demo video is included in this repository yet. See
+The application is a working local-development project with Vercel deployment
+configuration. It has not been deployed; no live URL, reviewer demo account, or
+demo video is included in this repository yet. See
 [Known gaps and submission checklist](#known-gaps-and-submission-checklist)
 before submitting the assignment.
 
@@ -312,6 +313,71 @@ SMTP delivery, and Cloudinary storage. Configure the admin allowlist and secure
 cookie settings for the deployed domains. The server validates these
 requirements at startup; never commit `.env` files or real credentials.
 
+### Deploy to Vercel
+
+The repository is configured as one Vercel project: Vite serves the frontend
+from `client/dist`, while `api/[...path].ts` exposes the Express API as a
+serverless function. The API initializes MongoDB and the configured platform
+admin on a function instance before handling its first request. The deployment
+configuration is in [vercel.json](vercel.json).
+
+1. Import the Git repository into Vercel and set the project root directory to
+   the repository root. Vercel uses the build and output settings in
+   `vercel.json`.
+2. In Vercel Project Settings, add the following Environment Variables for the
+   **Production** environment. Add the same variables to Preview only if you
+   intend to use preview URLs.
+
+   | Variable | Production value |
+   | --- | --- |
+   | `VITE_API_URL` | `/api` |
+   | `NODE_ENV` | `production` |
+   | `MONGODB_URI` | MongoDB Atlas connection string |
+   | `JWT_SECRET` | New random secret, at least 32 characters |
+   | `CLIENT_URL` | Exact canonical site origin, e.g. `https://your-domain` |
+   | `SERVER_URL` | Same canonical site origin |
+   | `COOKIE_SECURE` | `true` |
+   | `COOKIE_SAME_SITE` | `lax` |
+   | `TRUST_PROXY` | `true` |
+   | `EMAIL_TRANSPORT` | `smtp` |
+   | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | Your transactional SMTP provider settings |
+   | `EMAIL_FROM` | Sender address verified with your provider |
+   | `STORAGE_PROVIDER` | `cloudinary` |
+   | `CLOUDINARY_URL` | Cloudinary URL, or set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` |
+   | `UPLOAD_MAX_BYTES` | `4000000` for compatibility with serverless request-body limits |
+   | `PLATFORM_ADMIN_EMAIL` | The single platform-admin email |
+   | `PLATFORM_ADMIN_PASSWORD` | Strong bootstrap password for first admin creation |
+
+   Add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` if Google sign-in is
+   enabled. Set `GOOGLE_CALLBACK_URL` and register the exact same URL in Google
+   Cloud Console:
+
+   ```text
+   https://your-domain/api/auth/google/callback
+   ```
+
+   Leave `COOKIE_DOMAIN` unset when using one canonical hostname. If using a
+   custom domain, use that same origin for `CLIENT_URL`, `SERVER_URL`, and the
+   OAuth callback. The API's same-origin protection compares requests against
+   `CLIENT_URL`; configure Preview variables for each preview origin before
+   testing state-changing requests there.
+
+3. Ensure MongoDB Atlas permits connections from the Vercel deployment using
+   an appropriate network-access setup. Avoid allowing all IP addresses unless
+   you knowingly accept that exposure.
+4. Deploy from the Vercel dashboard or run `npx vercel --prod` from the
+   repository root after authenticating the Vercel CLI.
+5. After deployment, verify `https://your-domain/api/health`, organization
+   signup and OTP delivery, Google callback (if enabled), media upload, and a
+   complete public registration.
+
+Production requires SMTP and Cloudinary; the local filesystem is ephemeral in
+serverless deployments. The recommended upload limit leaves room for multipart
+request overhead; larger uploads may require Vercel's larger request-body
+allowance and a corresponding application limit. Keep production credentials in
+Vercel's encrypted Environment Variables, not in Git or this README. Do not
+copy credentials from local `.env` files into source files.
+
 ## API overview
 
 All API paths are prefixed with `/api`.
@@ -371,8 +437,9 @@ in this README.
   management screens.
 - Email delivery depends on a valid SMTP account and verified sender. The
   repository does not include provider credentials.
-- A live deployment, reviewer test account, and 3-5 minute walkthrough video
-  still need to be prepared for assignment submission.
+- The Vercel configuration is ready, but the live deployment, reviewer test
+  account, and 3-5 minute walkthrough video still need to be prepared for
+  assignment submission.
 
 ## Assumptions
 
