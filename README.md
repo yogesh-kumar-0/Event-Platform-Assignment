@@ -107,11 +107,12 @@ feature inventory, not a claim about the score an evaluator will award.
 
 - [x] Per-event total registrations, registrations by ticket category, and
   remaining seats.
-- [x] Participant list with name/email/phone search and CSV export.
+- [x] Per-event participant lists with search and CSV export.
+- [x] Organization-wide participant list with event names, registration IDs,
+  submitted form responses, pagination, search, and CSV export.
 - [~] The API accepts ticket-category and registration-date filters, but those
   filters are not currently exposed as controls in the participant screen.
-- [~] The CSV includes standard registration/contact/ticket/status/date
-  columns; dynamic form answers are stored but are not included in the CSV.
+- [x] CSV exports include submitted dynamic form responses.
 - [ ] Bonus registrations-over-time chart is not implemented.
 
 ### 10. Platform admin panel (bonus)
@@ -132,9 +133,8 @@ feature inventory, not a claim about the score an evaluator will award.
 - [x] Responsive layouts, step-by-step event creation, client/server input
   validation, loading and empty states, and user-facing error messages are
   present in the implemented flows.
-- [~] The general `/dashboard/participants` and `/dashboard/insights` routes
-  remain placeholders. Participant management and statistics are available
-  from an individual event.
+- [~] The `/dashboard/insights` route remains a placeholder; participant
+  management is available both organization-wide and per event.
 
 ### Evaluation criteria in the assignment
 
@@ -388,7 +388,8 @@ All API paths are prefixed with `/api`.
 | Prefix | Purpose |
 | --- | --- |
 | `/auth` | Organization signup/verification, login/logout, password reset, Google OAuth, profile completion |
-| `/events` | Authenticated organization dashboard, event editing, landing-page/form configuration, tickets, participant lists/stats/CSV |
+| `/events` | Authenticated organization dashboard, event editing, landing-page/form configuration, tickets, per-event participant lists/stats/CSV |
+| `/participants` | Authenticated organization-wide participant list and CSV export |
 | `/public` | Public event details and participant registration |
 | `/assets` | Authenticated media upload/delete and local asset serving |
 | `/admin` | Admin OTP authentication, platform overview, organization controls, and event moderation |
@@ -431,13 +432,9 @@ in this README.
 - File-upload fields in participant forms are not implemented. Image uploads
   are supported for event media.
 - Registration-over-time charts are not implemented.
-- Participant management currently exposes name/email/phone search and CSV
-  export in the UI. Ticket-category/date filtering is not exposed as UI
-  controls, and the CSV currently contains the standard participant, ticket,
-  status, and registration-date columns rather than dynamic form answers.
-- The general `/dashboard/participants` and `/dashboard/insights` routes are
-  placeholders; participant records and stats are available from each event's
-  management screens.
+- Ticket-category/date filtering is accepted by the participant API but is not
+  exposed as UI controls. Registrations-over-time charts are not implemented.
+- The `/dashboard/insights` route remains a placeholder.
 - Email delivery depends on a valid SMTP account and verified sender. The
   repository does not include provider credentials.
 - The Vercel configuration is ready, but the live deployment, reviewer test

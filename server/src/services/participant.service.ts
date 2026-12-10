@@ -3,6 +3,7 @@ import { EventModel } from "../models/event.model.js";
 import { RegistrationModel } from "../models/registration.model.js";
 import { UserModel } from "../models/user.model.js";
 import { HttpError } from "../utils/http-error.js";
+import type { RegistrationAnswer } from "../types/models.js";
 import type { ParticipantQuery } from "../validators/participant.validators.js";
 
 const escapeRegex = (value: string) =>
@@ -24,19 +25,14 @@ const ownedEvent = async (userId: string, eventId: string) => {
   if (!event) throw new HttpError(404, "Event not found");
   return { event, organizationId };
 };
-const filterFor = (
-  organizationId: Types.ObjectId,
-  eventId: Types.ObjectId,
+const applyQuery = (
+  filter: Record<string, unknown>,
   query: ParticipantQuery,
 ) => {
-  const filter: Record<string, unknown> = {
-    organizationId,
-    eventId,
-    status: "confirmed",
-  };
   if (query.search) {
     const search = new RegExp(escapeRegex(query.search), "i");
     filter.$or = [
+      { registrationId: search },
       { "participant.name": search },
       { "participant.email": search },
       { "participant.phone": search },
@@ -51,6 +47,19 @@ const filterFor = (
   }
   return filter;
 };
+const filterFor = (
+  organizationId: Types.ObjectId,
+  eventId: Types.ObjectId,
+  query: ParticipantQuery,
+) =>
+  applyQuery(
+    { organizationId, eventId, status: "confirmed" },
+    query,
+  );
+const organizationFilterFor = (
+  organizationId: Types.ObjectId,
+  query: ParticipantQuery,
+) => applyQuery({ organizationId, status: "confirmed" }, query);
 
 export const listParticipants = async (
   userId: string,
@@ -67,6 +76,36 @@ export const listParticipants = async (
       .select(
         "registrationId participant ticketCategoryId status registeredAt answers",
       )
+      .populate({ path: "ticketCategoryId", select: "name" })
+      .lean(),
+    RegistrationModel.countDocuments(filter),
+  ]);
+  return {
+    items,
+    pagination: {
+      page: query.page,
+      pageSize: query.pageSize,
+      total,
+      pages: Math.max(1, Math.ceil(total / query.pageSize)),
+    },
+  };
+};
+
+export const listOrganizationParticipants = async (
+  userId: string,
+  query: ParticipantQuery,
+) => {
+  const organizationId = await organizationIdFor(userId);
+  const filter = organizationFilterFor(organizationId, query);
+  const [items, total] = await Promise.all([
+    RegistrationModel.find(filter)
+      .sort({ registeredAt: -1 })
+      .skip((query.page - 1) * query.pageSize)
+      .limit(query.pageSize)
+      .select(
+        "registrationId participant eventId ticketCategoryId status registeredAt answers",
+      )
+      .populate({ path: "eventId", select: "title" })
       .populate({ path: "ticketCategoryId", select: "name" })
       .lean(),
     RegistrationModel.countDocuments(filter),
@@ -157,29 +196,45 @@ const csvValue = (value: unknown) => {
   if (/^[=+\-@]/.test(text)) text = `'${text}`;
   return `"${text.replace(/"/g, '""')}"`;
 };
-export const toParticipantsCsv = (rows: Array<Record<string, unknown>>) => {
+const csvAnswerValue = (value: unknown): string => {
+  if (Array.isArray(value)) return value.map(csvAnswerValue).join(", ");
+  if (value && typeof value === "object") return JSON.stringify(value);
+  return value == null ? "" : String(value);
+};
+export const toParticipantsCsv = (
+  rows: Array<Record<string, unknown>>,
+  includeEvent = false,
+) => {
   const headers = [
+    ...(includeEvent ? ["Event"] : []),
     "Registration ID",
     "Name",
     "Email",
     "Phone",
     "Ticket",
+    "Form responses",
     "Status",
     "Registered At",
   ];
-  const lines = rows.map((row) =>
-    [
+  const lines = rows.map((row) => {
+    const answers = row.answers as RegistrationAnswer[] | undefined;
+    const event = row.eventId as { title?: string } | string | undefined;
+    const values = [
       row.registrationId,
       (row.participant as { name?: string })?.name,
       (row.participant as { email?: string })?.email,
       (row.participant as { phone?: string })?.phone,
       (row.ticketCategoryId as { name?: string })?.name,
+      answers
+        ?.map((answer) => `${answer.label}: ${csvAnswerValue(answer.value)}`)
+        .join("; "),
       row.status,
       row.registeredAt,
-    ]
-      .map(csvValue)
-      .join(","),
-  );
+    ];
+    if (includeEvent)
+      values.unshift(typeof event === "object" ? event?.title : "");
+    return values.map(csvValue).join(",");
+  });
   return [headers.map(csvValue).join(","), ...lines].join("\r\n");
 };
 export const exportParticipants = async (
@@ -192,8 +247,31 @@ export const exportParticipants = async (
     filterFor(organizationId, event._id, query),
   )
     .sort({ registeredAt: -1 })
-    .select("registrationId participant ticketCategoryId status registeredAt")
+    .select(
+      "registrationId participant ticketCategoryId status registeredAt answers",
+    )
     .populate({ path: "ticketCategoryId", select: "name" })
     .lean();
   return toParticipantsCsv(rows as unknown as Array<Record<string, unknown>>);
+};
+
+export const exportOrganizationParticipants = async (
+  userId: string,
+  query: ParticipantQuery,
+) => {
+  const organizationId = await organizationIdFor(userId);
+  const rows = await RegistrationModel.find(
+    organizationFilterFor(organizationId, query),
+  )
+    .sort({ registeredAt: -1 })
+    .select(
+      "registrationId participant eventId ticketCategoryId status registeredAt answers",
+    )
+    .populate({ path: "eventId", select: "title" })
+    .populate({ path: "ticketCategoryId", select: "name" })
+    .lean();
+  return toParticipantsCsv(
+    rows as unknown as Array<Record<string, unknown>>,
+    true,
+  );
 };

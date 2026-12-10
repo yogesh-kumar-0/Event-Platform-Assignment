@@ -106,4 +106,25 @@ describe("participant CSV export", () => {
     expect(csv).toContain('\'=HYPERLINK(""x"")');
     expect(csv.split("\r\n")).toHaveLength(2);
   });
+
+  it("includes event and dynamic form responses in organization exports", () => {
+    const csv = toParticipantsCsv(
+      [
+        {
+          eventId: { title: "Community Meetup" },
+          registrationId: "REG-2",
+          participant: { name: "Ada Lovelace", email: "ada@example.com" },
+          ticketCategoryId: { name: "Student" },
+          answers: [{ label: "Course", value: "Computer Science" }],
+          status: "confirmed",
+          registeredAt: new Date("2026-01-02T00:00:00.000Z"),
+        },
+      ],
+      true,
+    );
+
+    expect(csv).toContain('"Event"');
+    expect(csv).toContain('"Community Meetup"');
+    expect(csv).toContain('"Course: Computer Science"');
+  });
 });

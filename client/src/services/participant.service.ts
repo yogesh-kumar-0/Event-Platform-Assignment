@@ -19,5 +19,15 @@ export const fetchParticipants = (
     `/events/${eventId}/registrations?${query}`,
   );
 };
+export const fetchOrganizationParticipants = (
+  params: { page: number; search?: string },
+) => {
+  const query = new URLSearchParams({
+    page: String(params.page),
+    pageSize: "25",
+    ...(params.search ? { search: params.search } : {}),
+  });
+  return apiClient<ParticipantListResponse>(`/participants?${query}`);
+};
 export const fetchParticipantStats = (eventId: string) =>
   apiClient<ParticipantStats>(`/events/${eventId}/registrations/stats`);

@@ -12,6 +12,14 @@ export const list = async (req: Request, res: Response) =>
       query(req),
     ),
   });
+export const listOrganization = async (req: Request, res: Response) =>
+  res.json({
+    success: true,
+    data: await service.listOrganizationParticipants(
+      req.auth!.userId,
+      query(req),
+    ),
+  });
 export const stats = async (req: Request, res: Response) =>
   res.json({
     success: true,
@@ -27,6 +35,18 @@ export const csv = async (req: Request, res: Response) => {
   res.setHeader(
     "Content-Disposition",
     `attachment; filename="participants-${String(req.params.eventId)}.csv"`,
+  );
+  res.send(content);
+};
+export const csvOrganization = async (req: Request, res: Response) => {
+  const content = await service.exportOrganizationParticipants(
+    req.auth!.userId,
+    query(req),
+  );
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader(
+    "Content-Disposition",
+    'attachment; filename="participants.csv"',
   );
   res.send(content);
 };

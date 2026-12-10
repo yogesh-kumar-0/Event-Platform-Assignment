@@ -1,7 +1,9 @@
 export interface ParticipantRecord {
   registrationId: string;
   participant: { name: string; email: string; phone?: string };
+  eventId?: { _id?: string; title?: string } | string;
   ticketCategoryId?: { name?: string } | string;
+  answers?: Array<{ fieldKey: string; label: string; value: unknown }>;
   status: string;
   registeredAt: string;
 }

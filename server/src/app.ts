@@ -11,6 +11,7 @@ import { errorHandler } from "./middleware/error.middleware.js";
 import assetRoutes from "./routes/asset.routes.js";
 import publicRoutes from "./routes/public.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
+import participantRoutes from "./routes/participant.routes.js";
 
 configurePassport();
 export const app = express();
@@ -25,6 +26,7 @@ app.get("/api/health", (_req, res) =>
 );
 app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/participants", participantRoutes);
 app.use("/api/events", eventRoutes);
 app.use("/api/assets", assetRoutes);
 app.use("/api/public", publicRoutes);

@@ -53,6 +53,14 @@ describe("authentication foundation", () => {
     expect(adminSession.status).toBe(401);
   });
 
+  it("protects organization-wide participant list and export endpoints", async () => {
+    const list = await request(app).get("/api/participants");
+    const csv = await request(app).get("/api/participants/csv");
+
+    expect(list.status).toBe(401);
+    expect(csv.status).toBe(401);
+  });
+
   it("validates the separate platform-admin login payload", async () => {
     const response = await request(app)
       .post("/api/admin/auth/login")

@@ -113,7 +113,7 @@ function App() {
           path="/dashboard/participants"
           element={
             <AuthGuard>
-              <PlaceholderPage title="Participants" />
+              <ParticipantsPage />
             </AuthGuard>
           }
         />
