@@ -337,7 +337,7 @@ deployment configuration is in [vercel.json](vercel.json).
    | `NODE_ENV` | `production` |
    | `MONGODB_URI` | MongoDB Atlas connection string |
    | `JWT_SECRET` | New random secret, at least 32 characters |
-   | `CLIENT_URL` | Exact canonical site origin, e.g. `https://your-domain` |
+   | `CLIENT_URL` | Canonical site origin, e.g. `https://your-domain` (a trailing slash is normalized) |
    | `SERVER_URL` | Same canonical site origin |
    | `COOKIE_SECURE` | `true` |
    | `COOKIE_SAME_SITE` | `lax` |

@@ -9,6 +9,8 @@ const serverDirectory = resolve(
 );
 config({ path: resolve(serverDirectory, ".env") });
 
+export const normalizeOrigin = (value: string): string => new URL(value).origin;
+
 const booleanValue = z.preprocess(
   (value) =>
     value === undefined
@@ -45,7 +47,11 @@ const rawSchema = z.object({
     z.string().min(1).max(128).optional(),
   ),
   SERVER_URL: z.string().url().default("http://localhost:4000"),
-  CLIENT_URL: z.string().url().default("http://localhost:5173"),
+  CLIENT_URL: z
+    .string()
+    .url()
+    .transform(normalizeOrigin)
+    .default("http://localhost:5173"),
   GOOGLE_CLIENT_ID: z.string().trim().optional(),
   GOOGLE_CLIENT_SECRET: z.string().trim().optional(),
   GOOGLE_CALLBACK_URL: z.string().url().optional(),

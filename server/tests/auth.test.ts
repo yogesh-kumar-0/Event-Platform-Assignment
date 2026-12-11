@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
 import { app } from "../src/app.js";
+import { normalizeOrigin } from "../src/config/env.js";
 import { signAuthToken, verifyAuthToken } from "../src/utils/auth-token.js";
 import { createOtp, hashSecret } from "../src/utils/crypto.js";
 import { signupSchema, otpSchema } from "../src/validators/auth.validators.js";
@@ -35,6 +36,11 @@ describe("authentication foundation", () => {
         password: "short",
       }).success,
     ).toBe(false);
+  });
+
+  it("normalizes configured client URLs to origins", () => {
+    expect(normalizeOrigin("https://event-platform-assignment-nine.vercel.app/"))
+      .toBe("https://event-platform-assignment-nine.vercel.app");
   });
 
   it("exposes the API health endpoint without requiring authentication", async () => {
