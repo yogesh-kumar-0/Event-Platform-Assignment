@@ -45,6 +45,7 @@ import { LandingPageStep } from "../features/event-page/landing-page-step";
 import { OrganizationDashboardLayout } from "../layouts/organization-dashboard-layout";
 import { resolveAssetUrl, uploadAsset } from "../services/asset.service";
 import { updateEvent } from "../services/event.service";
+import { eventEditorPayload, eventToEditorFields } from "../lib/event-editor";
 import type { TicketCategoryPayload } from "../services/ticket-category.service";
 import type { EventPageConfig } from "../types/event-page";
 import type { RegistrationFormDefinition } from "../types/registration-form";
@@ -172,13 +173,6 @@ const errorMessage = (
 };
 const filePreview = (files?: FileList) =>
   files?.[0] ? URL.createObjectURL(files[0]) : undefined;
-const localDateTimeParts = (value: string) => {
-  const date = new Date(value);
-  date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
-  const local = date.toISOString();
-  return { date: local.slice(0, 10), time: local.slice(11, 16) };
-};
-
 export const EventEditorPage = () => {
   const { eventId } = useParams();
   const navigate = useNavigate();
@@ -229,25 +223,9 @@ export const EventEditorPage = () => {
   });
   useEffect(() => {
     if (!existing.data) return;
-    const starts = localDateTimeParts(existing.data.startsAt);
-    const ends = localDateTimeParts(existing.data.endsAt);
     reset({
       ...defaultValues,
-      title: existing.data.title,
-      description: existing.data.description ?? "",
-      category: existing.data.category,
-      startDate: starts.date,
-      endDate: ends.date,
-      startTime: starts.time,
-      endTime: ends.time,
-      locationType: existing.data.locationType,
-      venueName: existing.data.venue?.name ?? "",
-      address: existing.data.venue?.address ?? "",
-      onlineUrl: existing.data.venue?.onlineUrl ?? "",
-      organizer: existing.data.organizer,
-      contactEmail: existing.data.contactEmail,
-      contactPhone: existing.data.contactPhone ?? "",
-      capacity: existing.data.capacity,
+      ...eventToEditorFields(existing.data),
     });
   }, [existing.data, reset]);
   useEffect(
@@ -281,26 +259,7 @@ export const EventEditorPage = () => {
   const saveEventAndMedia = async () => {
     setSaveError(undefined);
     const values = getValues();
-    const payload = {
-      title: values.title,
-      description: values.description || undefined,
-      category: values.category,
-      startsAt: new Date(
-        `${values.startDate}T${values.startTime}`,
-      ).toISOString(),
-      endsAt: new Date(`${values.endDate}T${values.endTime}`).toISOString(),
-      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
-      locationType: values.locationType,
-      venue: {
-        name: values.venueName || undefined,
-        address: values.address || undefined,
-        onlineUrl: values.onlineUrl || undefined,
-      },
-      organizer: values.organizer,
-      contactEmail: values.contactEmail,
-      contactPhone: values.contactPhone || undefined,
-      capacity: values.capacity,
-    };
+    const payload = eventEditorPayload(values, existing.data);
     try {
       const saved = eventId
         ? await update.mutateAsync(payload)

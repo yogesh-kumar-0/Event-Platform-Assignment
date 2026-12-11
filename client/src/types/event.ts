@@ -43,6 +43,7 @@ export interface DashboardSummary {
     upcomingEvents: number;
     pastEvents: number;
   };
+  registrationTrend: Array<{ month: string; registrations: number }>;
   upcomingEvents: EventRecord[];
   recentRegistrations: Array<{
     registrationId: string;

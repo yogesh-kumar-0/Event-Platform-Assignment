@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { createEventSchema } from "../src/validators/event.validators.js";
+import {
+  createEventSchema,
+  updateEventSchema,
+} from "../src/validators/event.validators.js";
 
 const eventInput = {
   title: "Two-day workshop",
@@ -22,6 +25,27 @@ describe("event schedule validation", () => {
       createEventSchema.safeParse({
         ...eventInput,
         endsAt: "2026-12-10T22:07:00.000Z",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("accepts partial updates while ignoring client-supplied ownership fields", () => {
+    const result = updateEventSchema.safeParse({
+      title: "Revised title",
+      organizationId: "another-organization",
+      slug: "client-selected-slug",
+    });
+
+    expect(result.success).toBe(true);
+    if (result.success)
+      expect(result.data).toEqual({ title: "Revised title" });
+  });
+
+  it("rejects partial updates with an invalid event schedule", () => {
+    expect(
+      updateEventSchema.safeParse({
+        startsAt: "2026-12-11T10:00:00.000Z",
+        endsAt: "2026-12-10T10:00:00.000Z",
       }).success,
     ).toBe(false);
   });

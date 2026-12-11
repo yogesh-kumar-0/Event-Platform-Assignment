@@ -1,10 +1,10 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthPage } from "./pages/auth-page";
 import { DashboardPage } from "./pages/dashboard-page";
+import { InsightsPage } from "./pages/insights-page";
 import { EventEditorPage } from "./pages/event-editor-page";
 import { EventsPage } from "./pages/events-page";
 import { HomePage } from "./pages/home-page";
-import { PlaceholderPage } from "./pages/placeholder-page";
 import { EventPageBuilder } from "./features/event-page/event-page-builder";
 import { FormBuilder } from "./features/registration-form/form-builder";
 import { TicketsPage } from "./pages/tickets-page";
@@ -121,7 +121,7 @@ function App() {
           path="/dashboard/insights"
           element={
             <AuthGuard>
-              <PlaceholderPage title="Insights" />
+              <InsightsPage />
             </AuthGuard>
           }
         />

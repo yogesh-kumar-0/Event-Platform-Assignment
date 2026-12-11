@@ -142,8 +142,6 @@ export const updateEvent = async (
       "Capacity cannot be lower than current registrations",
     );
   const update: Record<string, unknown> = { ...input };
-  if (input.title && input.title !== existing.title)
-    update.slug = await uniqueSlug(input.title, existing._id);
   if (input.bannerAssetId)
     update.bannerAssetId = new Types.ObjectId(input.bannerAssetId);
   if (input.logoAssetId)
@@ -228,9 +226,23 @@ export const listEvents = async (
 export const getDashboardSummary = async (userId: string) => {
   const organizationId = await userOrganizationId(userId);
   const now = new Date();
+  const firstTrendMonth = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5, 1),
+  );
+  const trendMonths = Array.from({ length: 6 }, (_, index) => {
+    const date = new Date(
+      Date.UTC(
+        firstTrendMonth.getUTCFullYear(),
+        firstTrendMonth.getUTCMonth() + index,
+        1,
+      ),
+    );
+    return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
+  });
   const [
     eventCounts,
     registrationCounts,
+    registrationTrendRows,
     activeEvents,
     upcomingCount,
     upcomingEvents,
@@ -243,6 +255,28 @@ export const getDashboardSummary = async (userId: string) => {
     RegistrationModel.aggregate<{ _id: null; count: number }>([
       { $match: { organizationId, status: "confirmed" } },
       { $group: { _id: null, count: { $sum: 1 } } },
+    ]),
+    RegistrationModel.aggregate<{ _id: string; count: number }>([
+      {
+        $match: {
+          organizationId,
+          status: "confirmed",
+          registeredAt: { $gte: firstTrendMonth, $lte: now },
+        },
+      },
+      {
+        $group: {
+          _id: {
+            $dateToString: {
+              format: "%Y-%m",
+              date: "$registeredAt",
+              timezone: "UTC",
+            },
+          },
+          count: { $sum: 1 },
+        },
+      },
+      { $sort: { _id: 1 } },
     ]),
     EventModel.countDocuments({
       organizationId,
@@ -275,6 +309,9 @@ export const getDashboardSummary = async (userId: string) => {
     organizationId,
     $or: [{ status: "completed" }, { endsAt: { $lt: now } }],
   });
+  const registrationCountsByMonth = new Map(
+    registrationTrendRows.map((row) => [row._id, row.count]),
+  );
   return {
     totals: {
       totalEvents: eventCounts.reduce((sum, item) => sum + item.count, 0),
@@ -283,6 +320,10 @@ export const getDashboardSummary = async (userId: string) => {
       upcomingEvents: upcomingCount,
       pastEvents: past,
     },
+    registrationTrend: trendMonths.map((month) => ({
+      month,
+      registrations: registrationCountsByMonth.get(month) ?? 0,
+    })),
     upcomingEvents,
     recentRegistrations,
   };
