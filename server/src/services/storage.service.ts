@@ -1,5 +1,6 @@
 import { v2 as cloudinary } from "cloudinary";
 import { mkdir, rm, rename } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { env } from "../config/env.js";
@@ -27,6 +28,9 @@ export interface StorageService {
 }
 
 const root = path.resolve(process.cwd(), "server", "uploads");
+export const uploadTempDirectory = env.isProduction
+  ? path.join(tmpdir(), "event-platform-uploads")
+  : path.join(root, "tmp");
 const safeSegment = (value: string) =>
   value
     .toLowerCase()

@@ -1,17 +1,20 @@
 import { mkdir } from "node:fs/promises";
-import path from "node:path";
 import { Router } from "express";
 import multer from "multer";
 import { requireAuth } from "../middleware/auth.middleware.js";
 import { env } from "../config/env.js";
-import { uploadsRoot } from "../services/storage.service.js";
+import { uploadTempDirectory } from "../services/storage.service.js";
 import * as controller from "../controllers/asset.controller.js";
 
-const tempDirectory = path.join(uploadsRoot, "tmp");
-void mkdir(tempDirectory, { recursive: true });
 const upload = multer({
   storage: multer.diskStorage({
-    destination: (_req, _file, callback) => callback(null, tempDirectory),
+    destination: (_req, _file, callback) => {
+      mkdir(uploadTempDirectory, { recursive: true })
+        .then(
+          () => callback(null, uploadTempDirectory),
+          (error: Error) => callback(error, ""),
+        );
+    },
     filename: (_req, file, callback) =>
       callback(
         null,

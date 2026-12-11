@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   LocalStorageService,
-  uploadsRoot,
+  uploadTempDirectory,
 } from "../src/services/storage.service.js";
 import { validateImageFile } from "../src/utils/file-validation.js";
 
@@ -11,7 +11,7 @@ const png = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0]);
 
 describe("file storage", () => {
   it("validates image content and stores local files safely", async () => {
-    const temp = path.join(uploadsRoot, "tmp", "storage-test.png");
+    const temp = path.join(uploadTempDirectory, "storage-test.png");
     await mkdir(path.dirname(temp), { recursive: true });
     await writeFile(temp, png);
     await validateImageFile(
@@ -37,7 +37,7 @@ describe("file storage", () => {
   });
 
   it("rejects a file whose content does not match its MIME type", async () => {
-    const temp = path.join(uploadsRoot, "tmp", "invalid.png");
+    const temp = path.join(uploadTempDirectory, "invalid.png");
     await mkdir(path.dirname(temp), { recursive: true });
     await writeFile(temp, Buffer.from("not an image"));
     await expect(
